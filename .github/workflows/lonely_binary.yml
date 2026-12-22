@@ -1,0 +1,172 @@
+name: Lonely Binary S3
+
+# Thin build that only compiles the LonelyBinary_S3_Gold config instead of
+# the full compile_all.yml matrix. Runs on pushes that touch this board's
+# config / this workflow, and on manual dispatch.
+on:
+  push:
+    paths:
+      - 'configs/sdkconfig.lonely_binary_s3'
+      - '.github/workflows/lonely_binary.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: lonely-binary-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build LonelyBinary_S3_Gold
+    runs-on: ubuntu-latest
+    env:
+      IDF_TARGET: esp32s3
+      SDKCONFIG_FILE: configs/sdkconfig.lonely_binary_s3
+      ZIP_NAME: LonelyBinary_S3_Gold.zip
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - uses: actions/cache@v4
+        id: cache-idf
+        with:
+          path: |
+            ~/esp-idf
+            ~/.espressif
+          key: esp-idf-v6.1-${{ runner.os }}-v1
+
+      - name: Install ESP-IDF Dependencies
+        if: steps.cache-idf.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y wget git flex bison gperf python3-pip python3-setuptools \
+            cmake ninja-build ccache libffi-dev libssl-dev dfu-util
+
+      - name: Install ESP-IDF
+        if: steps.cache-idf.outputs.cache-hit != 'true'
+        run: |
+          git clone -b v6.1 --depth 1 --recursive https://github.com/espressif/esp-idf.git ~/esp-idf
+          ~/esp-idf/install.sh
+
+      - name: Repair cached ESP-IDF Python environment if broken
+        if: steps.cache-idf.outputs.cache-hit == 'true'
+        run: |
+          IDF_VER=$(sed -nE 's/^#define ESP_IDF_VERSION_(MAJOR|MINOR) +([0-9]+)/\2/p' \
+            ~/esp-idf/components/esp_common/include/esp_idf_version.h | paste -sd.)
+          PY_VER=$(python3 -c "import sys; print(f'{sys.version_info.major}.{sys.version_info.minor}')")
+          VENV="$HOME/.espressif/python_env/idf${IDF_VER}_py${PY_VER}_env"
+          if [ ! -x "$VENV/bin/python" ]; then
+            echo "Recreating broken ESP-IDF venv at $VENV"
+            rm -rf "$VENV"
+            ~/esp-idf/install.sh
+          fi
+
+      - name: Apply Custom SDK Config
+        run: |
+          rm -f sdkconfig sdkconfig.defaults
+          cp "$SDKCONFIG_FILE" sdkconfig.defaults
+          cp "$SDKCONFIG_FILE" sdkconfig
+          printf "\n# CONFIG_FATFS_USE_DYN_BUFFERS is not set\n" >> sdkconfig.defaults
+          printf "\n# CONFIG_FATFS_USE_DYN_BUFFERS is not set\n" >> sdkconfig
+          printf "\n# CONFIG_ESP_GDBSTUB_ENABLED is not set\n" >> sdkconfig.defaults
+          printf "\n# CONFIG_ESP_GDBSTUB_ENABLED is not set\n" >> sdkconfig
+
+      - name: Set up ESP-IDF Environment
+        run: |
+          . ~/esp-idf/export.sh
+          echo "IDF_TARGET=$IDF_TARGET" >> $GITHUB_ENV
+
+      - name: Patch ESP-IDF gdbstub compatibility
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import os, re
+          idf = Path.home() / "esp-idf"
+          gdbstub = idf / "components/esp_gdbstub/src/gdbstub.c"
+          source = gdbstub.read_text(encoding="utf-8")
+          helper_guard = re.compile(
+              r"#if\s*\(?\s*CONFIG_ESP_SYSTEM_GDBSTUB_RUNTIME\s*\|\|\s*CONFIG_ESP_GDBSTUB_SUPPORT_TASKS\s*\)?"
+          )
+          if helper_guard.search(source):
+              gdbstub.write_text(helper_guard.sub("#if 1", source), encoding="utf-8")
+          xtensa = idf / "components/esp_gdbstub/src/port/xtensa/gdbstub_xtensa.c"
+          source = xtensa.read_text(encoding="utf-8")
+          source = source.replace("portNUM_PROCESSORS", "CONFIG_FREERTOS_NUMBER_OF_CORES")
+          source, tcb = re.subn(r"const\s+StaticTask_t\s*\*\s*tcb\s*;", "void *tcb = NULL;", source)
+          source, look = re.subn(r"tcb\s*=\s*esp_gdbstub_find_tcb_by_frame\s*\(frame\)\s*;", "", source)
+          source, _ = re.subn(r"#if\s+(?:XCHAL_HAVE_FP|0)\s+(?=gdbstub_write_fpu_regs\s*\()",
+                               "#if 0\n    ", source)
+          if tcb != look or tcb not in {0, 1}:
+              raise SystemExit(f"unexpected Xtensa FPU patch counts: tcb={tcb}, look={look}")
+          xtensa.write_text(source, encoding="utf-8")
+          PY
+
+      - name: Clean and Build Project
+        env:
+          SDKCONFIG_DEFAULTS: "sdkconfig.defaults"
+        run: |
+          . ~/esp-idf/export.sh
+          export CMAKE_BUILD_PARALLEL_LEVEL=$(nproc)
+          idf.py clean
+          idf.py build
+
+      - name: Package Artifacts into ZIP
+        run: |
+          . ~/esp-idf/export.sh
+          ART=packaged_artifacts_LonelyBinary_S3_Gold
+          mkdir -p "$ART"
+          cp build/partition_table/partition-table.bin "$ART/partitions.bin"
+          cp build/bootloader/bootloader.bin           "$ART/bootloader.bin"
+          cp build/Ghost_ESP_IDF.bin                   "$ART/firmware.bin"
+          [ -f build/Ghost_ESP_IDF.elf ] && cp build/Ghost_ESP_IDF.elf "$ART/${ZIP_NAME%.zip}.elf" || true
+
+          get_cfg() { sed -nE "s/^#define $1 \"([^\"]*)\"/\1/p" build/config/sdkconfig.h; }
+          FLASH_MODE=$(get_cfg CONFIG_ESPTOOLPY_FLASHMODE); FLASH_MODE=${FLASH_MODE:-dio}
+          FLASH_FREQ=$(get_cfg CONFIG_ESPTOOLPY_FLASHFREQ); FLASH_FREQ=${FLASH_FREQ:-40m}
+          FLASH_SIZE=$(get_cfg CONFIG_ESPTOOLPY_FLASHSIZE); FLASH_SIZE=${FLASH_SIZE:-4MB}
+          BOOT_OFFSET=$(python3 scripts/partition_table.py bootloader-offset "$IDF_TARGET")
+          APP_OFFSET=$(python3 scripts/partition_table.py offset "$ART/partitions.bin")
+          echo "bootloader @ $BOOT_OFFSET, app @ $APP_OFFSET, $FLASH_MODE $FLASH_FREQ $FLASH_SIZE"
+
+          python3 -m esptool --chip "$IDF_TARGET" merge_bin \
+            --output "$ART/merged.bin" \
+            --flash_mode "$FLASH_MODE" --flash_freq "$FLASH_FREQ" --flash_size "$FLASH_SIZE" \
+            --target-offset 0x0 \
+            "$BOOT_OFFSET" "$ART/bootloader.bin" \
+            0x8000 "$ART/partitions.bin" \
+            "$APP_OFFSET" "$ART/firmware.bin"
+
+          cat > "$ART/FLASH.md" <<EOF
+          # LonelyBinary_S3_Gold — flash instructions
+
+          Board: ESP32-S3-WROOM-1, 16 MB flash, 8 MB Octal PSRAM.
+          Target: esp32s3. Flash config: ${FLASH_MODE}, ${FLASH_FREQ}, ${FLASH_SIZE}.
+          Bootloader offset: ${BOOT_OFFSET}. App offset: ${APP_OFFSET}.
+
+          ## One-file flash (recommended)
+
+              esptool.py --chip esp32s3 --baud 460800 --before default_reset --after hard_reset \\
+                write_flash --flash_mode ${FLASH_MODE} --flash_freq ${FLASH_FREQ} --flash_size ${FLASH_SIZE} \\
+                0x0 merged.bin
+
+          ## Three-file flash
+
+              esptool.py --chip esp32s3 --baud 460800 --before default_reset --after hard_reset \\
+                write_flash --flash_mode ${FLASH_MODE} --flash_freq ${FLASH_FREQ} --flash_size ${FLASH_SIZE} \\
+                ${BOOT_OFFSET} bootloader.bin \\
+                0x8000 partitions.bin \\
+                ${APP_OFFSET} firmware.bin
+
+          Erase first if you're moving from another build:
+              esptool.py --chip esp32s3 erase_flash
+          EOF
+
+          zip -j "$ZIP_NAME" "$ART"/*
+          ls -lh "$ZIP_NAME"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: artifact-${{ env.ZIP_NAME }}
+          path: ${{ env.ZIP_NAME }}

@@ -85,7 +85,6 @@ jobs:
           - { name: "JCMK_DevBoardPro",        idf_target: "esp32",   sdkconfig_file: "configs/sdkconfig.JCMK_DevBoardPro",               zip_name: "JCMK_DevBoardPro.zip" }
           - { name: "RabbitLabs_Minion",       idf_target: "esp32",   sdkconfig_file: "configs/sdkconfig.minion",                         zip_name: "RabbitLabs_Minion.zip" }
           - { name: "Lolin_S3_Pro",            idf_target: "esp32s3", sdkconfig_file: "configs/sdkconfig.lolins3pro",                     zip_name: "Lolin_S3_Pro.zip" }
-          - { name: "LonelyBinary_S3_Gold",    idf_target: "esp32s3", sdkconfig_file: "configs/sdkconfig.lonely_binary_s3",               zip_name: "LonelyBinary_S3_Gold.zip" }
           - { name: "Cardputer ADV",           idf_target: "esp32s3", sdkconfig_file: "configs/sdkconfig.cardputeradv",                   zip_name: "CardputerADV.zip", ota: true, board_key: "Cardputer ADV" }
           - { name: "Rabbit-Labs Poltergeist", idf_target: "esp32c5", sdkconfig_file: "configs/sdkconfig.poltergeist",                    zip_name: "Poltergeist.zip" }
           - { name: "Sputnik_SCR",              idf_target: "esp32c5", sdkconfig_file: "configs/sdkconfig.Sputnik_SCR",                  zip_name: "Sputnik_SCR.zip" }
