@@ -13,6 +13,12 @@
 #include "esp_partition.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#if defined(CONFIG_IDF_TARGET_ESP32S3) || defined(CONFIG_IDF_TARGET_ESP32S2) || \
+    defined(CONFIG_IDF_TARGET_ESP32C3) || defined(CONFIG_IDF_TARGET_ESP32C6) || \
+    defined(CONFIG_IDF_TARGET_ESP32H2) || defined(CONFIG_IDF_TARGET_ESP32C2)
+#include "soc/rtc_cntl_reg.h"
+#include "soc/soc.h"
+#endif
 #include "managers/ap_manager.h"
 #include "managers/ble_manager.h"
 #include "managers/gps_manager.h"
@@ -142,6 +148,31 @@ void handle_fav_cmd(int argc, char **argv) {
 
 void handle_reboot(int argc, char **argv) {
     glog("Rebooting system...\n");
+    esp_restart();
+}
+
+/*
+ * Force the chip into the ROM download bootloader on the next reset so a
+ * host-side tool (e.g. the Android companion flasher) can talk to the ROM
+ * instead of this firmware. On ESP32 S3/S2/C-series the ROM bootloader
+ * consults RTC_CNTL_OPTION1_REG.RTC_CNTL_FORCE_DOWNLOAD_BOOT before probing
+ * strapping pins; setting it skips the need to pull GPIO0 low physically.
+ * The older ESP32 doesn't have this register; there we just reboot and
+ * rely on a strapping jumper.
+ */
+void handle_reboot_dl(int argc, char **argv) {
+    (void)argc; (void)argv;
+    glog("Rebooting into download mode...\n");
+    // Drain the UART so this line and any ANSI escapes make it to the host
+    // before the reset, otherwise the host sees a partial line and assumes
+    // the chip never answered.
+    fflush(stdout);
+    vTaskDelay(pdMS_TO_TICKS(50));
+#if defined(CONFIG_IDF_TARGET_ESP32S3) || defined(CONFIG_IDF_TARGET_ESP32S2) || \
+    defined(CONFIG_IDF_TARGET_ESP32C3) || defined(CONFIG_IDF_TARGET_ESP32C6) || \
+    defined(CONFIG_IDF_TARGET_ESP32H2) || defined(CONFIG_IDF_TARGET_ESP32C2)
+    REG_SET_BIT(RTC_CNTL_OPTION1_REG, RTC_CNTL_FORCE_DOWNLOAD_BOOT);
+#endif
     esp_restart();
 }
 

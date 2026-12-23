@@ -173,6 +173,7 @@ void handle_unknown_command(const char *cmd);
 
 // System commands
 void handle_reboot(int argc, char **argv);
+void handle_reboot_dl(int argc, char **argv);
 void handle_startwd(int argc, char **argv);
 void handle_crash(int argc, char **argv);
 void handle_coredump_cmd(int argc, char **argv);

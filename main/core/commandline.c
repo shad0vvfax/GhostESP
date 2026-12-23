@@ -444,6 +444,7 @@ void register_commands() {
     register_command("govee", handle_govee_cmd);
     register_command("stop", handle_stop_flipper);
     register_command("reboot", handle_reboot);
+    register_command("reboot_dl", handle_reboot_dl);
 #if defined(CONFIG_IDF_TARGET_ESP32P4)
     register_command("c6ota", handle_p4_slave_ota_cmd);
 #endif
