@@ -138,12 +138,31 @@ jobs:
             0x8000 "$ART/partitions.bin" \
             "$APP_OFFSET" "$ART/firmware.bin"
 
+          # Fingerprints: so a user can compare what their phone / host
+          # actually flashed against the authoritative artifact.
+          MERGED_MD5=$(md5sum "$ART/merged.bin" | awk '{print $1}')
+          MERGED_SIZE=$(stat -c %s "$ART/merged.bin")
+          MERGED_HEAD=$(head -c 16 "$ART/merged.bin" | od -An -tx1 | tr -s ' ' | sed 's/^ //')
+          FW_MD5=$(md5sum "$ART/firmware.bin" | awk '{print $1}')
+          echo "merged.bin: ${MERGED_SIZE} bytes, md5 ${MERGED_MD5}"
+
           cat > "$ART/FLASH.md" <<EOF
           # LonelyBinary_S3_Gold — flash instructions
 
           Board: ESP32-S3-WROOM-1, 16 MB flash, 8 MB Octal PSRAM.
           Target: esp32s3. Flash config: ${FLASH_MODE}, ${FLASH_FREQ}, ${FLASH_SIZE}.
           Bootloader offset: ${BOOT_OFFSET}. App offset: ${APP_OFFSET}.
+          Git: $(git rev-parse --short HEAD) on $(git rev-parse --abbrev-ref HEAD)
+
+          ## Fingerprints
+
+              merged.bin      ${MERGED_SIZE} bytes      md5 ${MERGED_MD5}
+              merged.bin[0:16]                         ${MERGED_HEAD}
+              firmware.bin                             md5 ${FW_MD5}
+
+          If the Android companion app logs a different md5 under
+          "! Flashing ..." it picked a different file.
+
 
           ## One-file flash (recommended)
 
