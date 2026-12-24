@@ -2,7 +2,8 @@ name: Lonely Binary S3
 
 # Thin build that only compiles the LonelyBinary_S3_Gold config instead of
 # the full compile_all.yml matrix. Runs on pushes that touch this board's
-# config / this workflow, and on manual dispatch.
+# config / this workflow, and on manual dispatch (manual dispatch needs
+# the file to exist on the repo's default branch).
 on:
   push:
     paths:
