@@ -35,7 +35,12 @@ Wi-Fi coex, wdstream, wardrive and wifi_manager code match upstream `Development
 
 **Flash**
 
-Install the companion app, tap Shell → Flash — it pulls the latest artifact, verifies the md5, and writes it over USB. Or grab the bin from this fork's [Actions](https://github.com/shad0vvfax/ghostesp/actions/workflows/lonely_binary.yml) tab and flash with esptool. **The upstream "only use the official flasher" warning does not apply to this fork — use this fork's own builds, not upstream's.**
+Grab the latest build from this fork's [Actions](https://github.com/shad0vvfax/ghostesp/actions/workflows/lonely_binary.yml) tab (`lonely_binary.yml` workflow). Then either:
+
+- Install the companion app, tap Shell → Flash, and point it at the downloaded `.zip` (or extracted `merged.bin`) — flashes over USB with no desktop tools.
+- Or flash the extracted `merged.bin` with `esptool.py write_flash 0x0 merged.bin` from a desktop.
+
+**The upstream "only use the official flasher" warning does not apply to this fork — use this fork's own builds, not upstream's.**
 
 For any board other than the Lonely Binary S3 Gold, go back to [upstream GhostESP](https://github.com/GhostESP-Revival/GhostESP) and use its flasher at [ghostesp.net/flasher](https://ghostesp.net/flasher). The rest of this README is upstream content and applies unchanged.
 
