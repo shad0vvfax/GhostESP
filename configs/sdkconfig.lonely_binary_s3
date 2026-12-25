@@ -647,6 +647,19 @@ CONFIG_NUM_LEDS=1
 CONFIG_NFC_CHAMELEON=y
 CONFIG_HAS_NFC=y
 # end of NFC Options
+
+#
+# BadUSB Options
+#
+# Lonely Binary S3 Gold: has a UART bridge (CH343) in addition to the
+# native USB-serial-JTAG port. When BadUSB is running, TinyUSB takes the
+# native USB peripheral for HID + MSC and the console moves to UART0
+# (CONFIG_ESP_CONSOLE_UART_DEFAULT=y already), which is routed to the
+# CH343 bridge. Companion app must be connected via the bridge port, not
+# the native USB port, before starting BadUSB -- otherwise we lose comms.
+CONFIG_HAS_BADUSB=y
+CONFIG_BADUSB_VSENSE_PIN=-1
+# end of BadUSB Options
 # end of Misc Options
 
 #
@@ -3386,5 +3399,5 @@ CONFIG_SEMIHOSTFS_MAX_MOUNT_POINTS=1
 # CONFIG_ESP_HOSTED_ENABLED is not set
 CONFIG_HAS_USB_MSC_SD=y
 CONFIG_TINYUSB_MSC_ENABLED=y
-CONFIG_TINYUSB_HID_COUNT=0
+CONFIG_TINYUSB_HID_COUNT=3
 CONFIG_TINYUSB_MSC_BUFSIZE=8192
