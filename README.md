@@ -15,6 +15,32 @@
 
 ---
 
+## This fork — Lonely Binary S3 Gold
+
+This is a **fork** of [GhostESP-Revival/GhostESP](https://github.com/GhostESP-Revival/GhostESP) tracking upstream, with additions for the [Lonely Binary ESP32‑S3 N16R8 ("S3 Gold")](https://lonelybinary.com) dual‑USB‑C board. Primary development branch: **[`lonely-binary-s3-gold`](https://github.com/shad0vvfax/ghostesp/tree/lonely-binary-s3-gold)**.
+
+**Board support in this fork**
+
+- **`configs/sdkconfig.lonely_binary_s3`** — 16 MB flash, 8 MB Octal PSRAM, Octal-flash pinout, dual‑USB console routing (UART0 primary → CH340K bridge, USB‑Serial‑JTAG secondary mirror to the native USB port), SD/MMC enabled with MSC pass‑through, **`CONFIG_HAS_BADUSB=y`** with 3 TinyUSB HID interfaces (keyboard + mouse + consumer control) co‑enabled with MSC.
+- **Companion app** — [`shad0vvfax/ghostesp-android`](https://github.com/shad0vvfax/ghostesp-android) ships a touch UI for the full command surface including BadUSB (DuckyScript, HID keyboard/trackpad, VID/PID spoofing).
+- **CI** — `.github/workflows/lonely_binary.yml` builds the merged bin per push and publishes it as an artifact with an md5 manifest the companion app can pull and verify.
+
+**Divergence from upstream**
+
+- `main/core/commands/cmd_system.c` — adds `reboot_dl` to drop into download mode from the console (31‑line diff).
+- `configs/sdkconfig.lonely_binary_s3` — new board config (see above).
+- `.github/workflows/lonely_binary.yml` — new CI target.
+
+Wi-Fi coex, wdstream, wardrive and wifi_manager code match upstream `Development-deki` verbatim.
+
+**Flash**
+
+Install the companion app, tap Shell → Flash — it pulls the latest artifact, verifies the md5, and writes it over USB. Or grab the bin from this fork's [Actions](https://github.com/shad0vvfax/ghostesp/actions/workflows/lonely_binary.yml) tab and flash with esptool. **The upstream "only use the official flasher" warning does not apply to this fork — use this fork's own builds, not upstream's.**
+
+For any board other than the Lonely Binary S3 Gold, go back to [upstream GhostESP](https://github.com/GhostESP-Revival/GhostESP) and use its flasher at [ghostesp.net/flasher](https://ghostesp.net/flasher). The rest of this README is upstream content and applies unchanged.
+
+---
+
 ## What's New
 
 **v2.2:** LoRa goes dual-stack, captures get richer, and detection widens.
