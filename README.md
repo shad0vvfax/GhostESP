@@ -15,34 +15,40 @@
 
 ---
 
-## This fork — Lonely Binary S3 Gold
+## This fork — board support
 
-This is a **fork** of [GhostESP-Revival/GhostESP](https://github.com/GhostESP-Revival/GhostESP) tracking upstream, with additions for the [Lonely Binary ESP32‑S3 N16R8 ("S3 Gold")](https://lonelybinary.com) dual‑USB‑C board. Primary development branch: **[`lonely-binary-s3-gold`](https://github.com/shad0vvfax/ghostesp/tree/lonely-binary-s3-gold)**.
+This is a **fork** of [GhostESP-Revival/GhostESP](https://github.com/GhostESP-Revival/GhostESP) tracking upstream, with additions for two specific boards. Primary development branch: **[`lonely-binary-s3-gold`](https://github.com/shad0vvfax/ghostesp/tree/lonely-binary-s3-gold)**.
 
-**Board support in this fork**
+**ESP32‑S3 — [Lonely Binary ESP32‑S3 N16R8 ("S3 Gold")](https://lonelybinary.com)** (dual USB‑C)
 
 - **`configs/sdkconfig.lonely_binary_s3`** — 16 MB flash, 8 MB Octal PSRAM, Octal-flash pinout, dual‑USB console routing (UART0 primary → CH340K bridge, USB‑Serial‑JTAG secondary mirror to the native USB port), SD/MMC enabled with MSC pass‑through, **`CONFIG_HAS_BADUSB=y`** with 3 TinyUSB HID interfaces (keyboard + mouse + consumer control) co‑enabled with MSC.
-- **Companion app** — [`shad0vvfax/ghostesp-android`](https://github.com/shad0vvfax/ghostesp-android) ships a touch UI for the full command surface including BadUSB (DuckyScript, HID keyboard/trackpad, VID/PID spoofing).
-- **CI** — `.github/workflows/lonely_binary.yml` builds the merged bin per push and publishes it as an artifact with an md5 manifest the companion app can pull and verify.
+- CI: `.github/workflows/lonely_binary.yml`.
+
+**ESP32‑C5 — [Waveshare ESP32‑C5‑WIFI6‑KIT‑NXRX (MCN16R8)](https://www.waveshare.com/)** (dual USB‑C, Wi‑Fi 6)
+
+- **`configs/sdkconfig.waveshare_c5`** — RISC‑V C5‑WROOM‑1, 16 MB flash + 8 MB PSRAM, **dual‑band Wi‑Fi 6 (2.4 / 5 GHz)**, BLE 5, 802.15.4. Console routed to UART0 (CH343P bridge) with USB‑Serial‑JTAG secondary mirror on the native USB port. **`CONFIG_HAS_BADUSB_REMOTE=y`** — the C5 has no USB‑OTG peripheral, so BadUSB is routed over BLE to a paired S3 that does the actual HID injection. RGB LED on IO27.
+- CI: `.github/workflows/waveshare_c5.yml`.
+
+**Companion app** — [`shad0vvfax/ghostesp-android`](https://github.com/shad0vvfax/ghostesp-android) ships a touch UI for the full command surface on both boards, with a 2.4 / 5 GHz band badge + filter that surfaces when a dual‑band C5 is connected.
 
 **Divergence from upstream**
 
 - `main/core/commands/cmd_system.c` — adds `reboot_dl` to drop into download mode from the console (31‑line diff).
-- `configs/sdkconfig.lonely_binary_s3` — new board config (see above).
-- `.github/workflows/lonely_binary.yml` — new CI target.
+- `configs/sdkconfig.lonely_binary_s3`, `configs/sdkconfig.waveshare_c5` — new board configs (see above).
+- `.github/workflows/lonely_binary.yml`, `.github/workflows/waveshare_c5.yml` — new CI targets.
 
 Wi-Fi coex, wdstream, wardrive and wifi_manager code match upstream `Development-deki` verbatim.
 
 **Flash**
 
-Grab the latest build from this fork's [Actions](https://github.com/shad0vvfax/ghostesp/actions/workflows/lonely_binary.yml) tab (`lonely_binary.yml` workflow). Then either:
+Grab the latest build from this fork's [Actions](https://github.com/shad0vvfax/ghostesp/actions) tab (pick the workflow matching your board). Then either:
 
 - Install the companion app, tap Shell → Flash, and point it at the downloaded `.zip` (or extracted `merged.bin`) — flashes over USB with no desktop tools.
 - Or flash the extracted `merged.bin` with `esptool.py write_flash 0x0 merged.bin` from a desktop.
 
 **The upstream "only use the official flasher" warning does not apply to this fork — use this fork's own builds, not upstream's.**
 
-For any board other than the Lonely Binary S3 Gold, go back to [upstream GhostESP](https://github.com/GhostESP-Revival/GhostESP) and use its flasher at [ghostesp.net/flasher](https://ghostesp.net/flasher). The rest of this README is upstream content and applies unchanged.
+For any board other than those listed above, go back to [upstream GhostESP](https://github.com/GhostESP-Revival/GhostESP) and use its flasher at [ghostesp.net/flasher](https://ghostesp.net/flasher). The rest of this README is upstream content and applies unchanged.
 
 ---
 
