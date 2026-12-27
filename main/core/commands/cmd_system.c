@@ -158,14 +158,14 @@ void handle_reboot(int argc, char **argv) {
  * RTC_CNTL_OPTION1_REG.RTC_CNTL_FORCE_DOWNLOAD_BOOT before probing
  * strapping pins; setting it skips the need to pull GPIO0 low physically.
  *
- * Which targets expose this register:
- *   - S2, S3: HP RTC_CNTL at 0x3F408000 / 0x60008000.
- *   - C3, C6, H2, C5, P4: LP_AON / LP_SYS mapping, same bit, same effect.
- *   - Original ESP32: no such register; we reboot and rely on the physical
- *     GPIO0 strap (hold BOOT, tap RESET).
- *   - C2: no USB-serial-JTAG peripheral AND no OPTION1 register; writing
- *     the address is UB. Fall through to a plain reboot; the user must
- *     enter download mode via the strap pin.
+ * Feature-detect via preprocessor rather than hard-coded chip lists.
+ * ESP-IDF exposes RTC_CNTL_OPTION1_REG + RTC_CNTL_FORCE_DOWNLOAD_BOOT
+ * whenever the target silicon implements the bit (S2, S3, C3, C6, H2
+ * today; newer chips as their SoC headers add the compat alias). On
+ * the original ESP32, ESP32-C2 and ESP32-C5 (through esp-idf v6.1 the
+ * register moved to LP_AON and has no compat alias yet) the symbols
+ * aren't defined and we fall through to a plain esp_restart -- the
+ * user has to hold BOOT + tap RESET to enter download mode there.
  */
 void handle_reboot_dl(int argc, char **argv) {
     (void)argc; (void)argv;
@@ -175,10 +175,7 @@ void handle_reboot_dl(int argc, char **argv) {
     // the chip never answered.
     fflush(stdout);
     vTaskDelay(pdMS_TO_TICKS(50));
-#if defined(CONFIG_IDF_TARGET_ESP32S2) || defined(CONFIG_IDF_TARGET_ESP32S3) || \
-    defined(CONFIG_IDF_TARGET_ESP32C3) || defined(CONFIG_IDF_TARGET_ESP32C5) || \
-    defined(CONFIG_IDF_TARGET_ESP32C6) || defined(CONFIG_IDF_TARGET_ESP32H2) || \
-    defined(CONFIG_IDF_TARGET_ESP32P4)
+#if defined(RTC_CNTL_OPTION1_REG) && defined(RTC_CNTL_FORCE_DOWNLOAD_BOOT)
     REG_SET_BIT(RTC_CNTL_OPTION1_REG, RTC_CNTL_FORCE_DOWNLOAD_BOOT);
 #endif
     esp_restart();
