@@ -154,11 +154,18 @@ void handle_reboot(int argc, char **argv) {
 /*
  * Force the chip into the ROM download bootloader on the next reset so a
  * host-side tool (e.g. the Android companion flasher) can talk to the ROM
- * instead of this firmware. On ESP32 S3/S2/C-series the ROM bootloader
- * consults RTC_CNTL_OPTION1_REG.RTC_CNTL_FORCE_DOWNLOAD_BOOT before probing
+ * instead of this firmware. The ROM bootloader consults
+ * RTC_CNTL_OPTION1_REG.RTC_CNTL_FORCE_DOWNLOAD_BOOT before probing
  * strapping pins; setting it skips the need to pull GPIO0 low physically.
- * The older ESP32 doesn't have this register; there we just reboot and
- * rely on a strapping jumper.
+ *
+ * Which targets expose this register:
+ *   - S2, S3: HP RTC_CNTL at 0x3F408000 / 0x60008000.
+ *   - C3, C6, H2, C5, P4: LP_AON / LP_SYS mapping, same bit, same effect.
+ *   - Original ESP32: no such register; we reboot and rely on the physical
+ *     GPIO0 strap (hold BOOT, tap RESET).
+ *   - C2: no USB-serial-JTAG peripheral AND no OPTION1 register; writing
+ *     the address is UB. Fall through to a plain reboot; the user must
+ *     enter download mode via the strap pin.
  */
 void handle_reboot_dl(int argc, char **argv) {
     (void)argc; (void)argv;
@@ -168,9 +175,10 @@ void handle_reboot_dl(int argc, char **argv) {
     // the chip never answered.
     fflush(stdout);
     vTaskDelay(pdMS_TO_TICKS(50));
-#if defined(CONFIG_IDF_TARGET_ESP32S3) || defined(CONFIG_IDF_TARGET_ESP32S2) || \
-    defined(CONFIG_IDF_TARGET_ESP32C3) || defined(CONFIG_IDF_TARGET_ESP32C6) || \
-    defined(CONFIG_IDF_TARGET_ESP32H2) || defined(CONFIG_IDF_TARGET_ESP32C2)
+#if defined(CONFIG_IDF_TARGET_ESP32S2) || defined(CONFIG_IDF_TARGET_ESP32S3) || \
+    defined(CONFIG_IDF_TARGET_ESP32C3) || defined(CONFIG_IDF_TARGET_ESP32C5) || \
+    defined(CONFIG_IDF_TARGET_ESP32C6) || defined(CONFIG_IDF_TARGET_ESP32H2) || \
+    defined(CONFIG_IDF_TARGET_ESP32P4)
     REG_SET_BIT(RTC_CNTL_OPTION1_REG, RTC_CNTL_FORCE_DOWNLOAD_BOOT);
 #endif
     esp_restart();

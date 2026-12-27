@@ -17,7 +17,7 @@
 
 ## This fork — board support
 
-This is a **fork** of [GhostESP-Revival/GhostESP](https://github.com/GhostESP-Revival/GhostESP) tracking upstream, with additions for two specific boards. Primary development branch: **[`lonely-binary-s3-gold`](https://github.com/shad0vvfax/ghostesp/tree/lonely-binary-s3-gold)**.
+This is a **fork** of [GhostESP-Revival/GhostESP](https://github.com/GhostESP-Revival/GhostESP) tracking upstream, with additions for multiple boards (ESP32-S3 Lonely Binary S3 Gold, Waveshare ESP32-C5-WIFI6-KIT, more coming). Primary development branch: **[`universal`](https://github.com/shad0vvfax/ghostesp/tree/universal)**.
 
 **ESP32‑S3 — [Lonely Binary ESP32‑S3 N16R8 ("S3 Gold")](https://lonelybinary.com)** (dual USB‑C)
 
